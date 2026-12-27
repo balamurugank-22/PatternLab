@@ -2,7 +2,10 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1018" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>PatternLab — Star &amp; Code Pattern Visualizer for Placement Interviews</title>
   <meta name="description" content="Interactive star, number, alphabet, hollow, and matrix pattern visualizer with step-by-step loop execution in C, C++, Java, Python, and JavaScript. Built to master placement interview questions from basic to hard." />
   <link rel="stylesheet" href="styles.css" />
@@ -36,23 +39,28 @@
       <nav class="mode-switch" role="tablist" aria-label="Workspace modes">
         <button class="mode-btn active" data-mode="visualize" role="tab" aria-selected="true" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Visualize</span>
+          <span class="mode-lbl-full">Visualize</span>
+          <span class="mode-lbl-short" aria-hidden="true">Patterns</span>
         </button>
         <button class="mode-btn" data-mode="dsa" role="tab" aria-selected="false" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="7.5" y1="7.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="7.5" x2="13.5" y2="15.5"/></svg>
-          <span>DSA Approaches</span>
+          <span class="mode-lbl-full">DSA Approaches</span>
+          <span class="mode-lbl-short" aria-hidden="true">DSA</span>
         </button>
         <button class="mode-btn" data-mode="formula" role="tab" aria-selected="false" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
-          <span>Formula Lab</span>
+          <span class="mode-lbl-full">Formula Lab</span>
+          <span class="mode-lbl-short" aria-hidden="true">Lab</span>
         </button>
         <button class="mode-btn" data-mode="cheat" role="tab" aria-selected="false" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>Cheat-Sheet</span>
+          <span class="mode-lbl-full">Cheat-Sheet</span>
+          <span class="mode-lbl-short" aria-hidden="true">Cheat</span>
         </button>
         <button class="mode-btn" data-mode="quiz" role="tab" aria-selected="false" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Interview Quiz</span>
+          <span class="mode-lbl-full">Interview Quiz</span>
+          <span class="mode-lbl-short" aria-hidden="true">Quiz</span>
         </button>
       </nav>
 
@@ -85,6 +93,12 @@
 
       <!-- Left Sidebar: Pattern Catalog -->
       <aside id="sidebar" class="sidebar" aria-label="Pattern catalog">
+        <div class="drawer-head mobile-drawer-head">
+          <span>50 Patterns</span>
+          <button id="sidebarCloseBtn" class="icon-btn drawer-close" type="button" aria-label="Close pattern list">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
         <div class="sidebar-controls">
           <div class="search-box">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -341,10 +355,13 @@
         <!-- MODE 2: DSA PROBLEM-SOLVING APPROACHES -->
         <section id="viewDsa" class="mode-view">
           <div class="dsa-layout">
-            <aside class="card dsa-side-card" aria-label="DSA approaches catalog">
+            <aside id="dsaSideCard" class="card dsa-side-card" aria-label="DSA approaches catalog">
               <div class="dsa-side-head">
                 <span>22 Interview Paradigms</span>
                 <span id="dsaProgressPill" class="value-badge">0 / 22 Done</span>
+                <button id="dsaDrawerClose" class="icon-btn drawer-close mobile-drawer-head" type="button" aria-label="Close DSA approaches">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
               </div>
               <div class="search-box">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -363,6 +380,11 @@
             </aside>
 
             <div class="dsa-main-col">
+              <button id="dsaCatalogBtn" class="mobile-catalog-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                <span>Browse All 22 Approaches</span>
+                <span class="mobile-catalog-chevron" aria-hidden="true">▾</span>
+              </button>
               <div class="pattern-header">
                 <div class="pattern-header-info">
                   <div class="pattern-title-row">

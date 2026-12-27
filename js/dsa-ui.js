@@ -105,7 +105,10 @@
         </button>`;
     }).join('');
     el.querySelectorAll('.dsa-item').forEach(btn => {
-      btn.addEventListener('click', () => selectApproach(btn.dataset.id));
+      btn.addEventListener('click', () => {
+        selectApproach(btn.dataset.id);
+        if (PL.closeMobileDrawers) PL.closeMobileDrawers();
+      });
     });
     $('dsaProgressPill').textContent = `${state.mastered.size} / ${DSA.length} Done`;
   }
@@ -175,7 +178,15 @@
     const el = document.querySelector(`#dsaCodeView .code-line[data-line="${target}"]`);
     if (el) {
       el.classList.add('active-line');
-      el.scrollIntoView({ block: 'nearest' });
+      const container = $('dsaCodeView');
+      if (container) {
+        const cRect = container.getBoundingClientRect();
+        const eRect = el.getBoundingClientRect();
+        const top = eRect.top - cRect.top + container.scrollTop;
+        const bottom = top + eRect.height;
+        if (top < container.scrollTop) container.scrollTop = Math.max(0, top - 8);
+        else if (bottom > container.scrollTop + container.clientHeight) container.scrollTop = bottom - container.clientHeight + 8;
+      }
     }
   }
 
@@ -509,7 +520,7 @@
     }
     return `<div class="viz-stack">
       <div class="viz-banner ${s.action === 'solved' ? 'ok' : ''}">4×4 N-Queens &nbsp;|&nbsp; Action: <strong>${s.action.toUpperCase()}</strong></div>
-      <div class="queen-board" style="grid-template-columns:repeat(${N}, 54px)">${cells}</div>
+      <div class="queen-board" style="grid-template-columns:repeat(${N}, var(--q-cell, 54px))">${cells}</div>
     </div>`;
   }
 
@@ -795,6 +806,22 @@
   /* ===================== BIND EVENTS ===================== */
   function init() {
     if (!DSA.length || !$('viewDsa')) return;
+
+    const catBtn = $('dsaCatalogBtn');
+    if (catBtn) {
+      catBtn.addEventListener('click', () => {
+        const side = $('dsaSideCard');
+        const bd = $('sidebarBackdrop');
+        if (side) side.classList.add('open');
+        if (bd) bd.classList.add('open');
+      });
+    }
+    const closeBtn = $('dsaDrawerClose');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        if (PL.closeMobileDrawers) PL.closeMobileDrawers();
+      });
+    }
 
     $('dsaSearch').addEventListener('input', e => { state.search = e.target.value; renderSidebar(); });
     document.querySelectorAll('#dsaCatFilters .cat-chip').forEach(btn => {

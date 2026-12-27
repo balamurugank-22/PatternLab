@@ -86,6 +86,8 @@
     PL.saveJSON(STORAGE_KEYS.theme, theme);
     $('themeIconSun').style.display = theme === 'dark' ? '' : 'none';
     $('themeIconMoon').style.display = theme === 'light' ? '' : 'none';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#0c1018' : '#ffffff');
   }
 
   /* ===================== PROGRESS ===================== */
@@ -153,7 +155,18 @@
 
   function closeMobileSidebar() {
     $('sidebar').classList.remove('open');
+    const dsaSide = $('dsaSideCard');
+    if (dsaSide) dsaSide.classList.remove('open');
     $('sidebarBackdrop').classList.remove('open');
+  }
+
+  function computeResponsiveCellSize(cols, baseSize, minSize, idxCols, wrapEl) {
+    const gap = 4;
+    const w = wrapEl && wrapEl.clientWidth ? wrapEl.clientWidth - 20 : window.innerWidth - 52;
+    if (w <= 0) return baseSize;
+    const extra = idxCols ? 24 + gap : 0;
+    const fitted = Math.floor((w - extra - (cols - 1) * gap) / Math.max(1, cols));
+    return Math.max(minSize, Math.min(baseSize, fitted));
   }
 
   /* ===================== PATTERN SELECTION ===================== */
@@ -239,14 +252,16 @@
 
     const { rows, cols } = state.trace;
     const maxDim = Math.max(rows, cols);
-    const cellSize = maxDim <= 5 ? 42 : maxDim <= 7 ? 36 : maxDim <= 9 ? 31 : maxDim <= 13 ? 25 : 21;
-    const cellFont = maxDim <= 5 ? 17 : maxDim <= 7 ? 15 : maxDim <= 9 ? 13 : maxDim <= 13 ? 11 : 10;
+    const baseSize = maxDim <= 5 ? 42 : maxDim <= 7 ? 36 : maxDim <= 9 ? 31 : maxDim <= 13 ? 25 : 21;
+    const hasIdx = state.showIndices;
+    const wrapEl = gridEl.parentElement;
+    const cellSize = computeResponsiveCellSize(cols, baseSize, 19, hasIdx, wrapEl);
+    const cellFont = Math.max(10, Math.min(17, Math.round(cellSize * 0.42)));
 
     gridEl.style.setProperty('--cell-size', cellSize + 'px');
     gridEl.style.setProperty('--cell-font', cellFont + 'px');
     gridEl.classList.toggle('no-grid', !state.showGrid);
 
-    const hasIdx = state.showIndices;
     gridEl.style.gridTemplateColumns = (hasIdx ? '24px ' : '') + `repeat(${cols}, ${cellSize}px)`;
 
     if (hasIdx) {
@@ -480,7 +495,15 @@
     const el = document.querySelector(`#codeView .code-line[data-line="${target}"]`);
     if (el) {
       el.classList.add('active-line');
-      el.scrollIntoView({ block: 'nearest' });
+      const container = $('codeView');
+      if (container) {
+        const cRect = container.getBoundingClientRect();
+        const eRect = el.getBoundingClientRect();
+        const top = eRect.top - cRect.top + container.scrollTop;
+        const bottom = top + eRect.height;
+        if (top < container.scrollTop) container.scrollTop = Math.max(0, top - 8);
+        else if (bottom > container.scrollTop + container.clientHeight) container.scrollTop = bottom - container.clientHeight + 8;
+      }
     }
   }
 
@@ -557,7 +580,8 @@
 
     const gridEl = $('labGrid');
     gridEl.innerHTML = '';
-    const cellSize = maxW <= 7 ? 36 : maxW <= 11 ? 28 : maxW <= 16 ? 22 : 18;
+    const baseSize = maxW <= 7 ? 36 : maxW <= 11 ? 28 : maxW <= 16 ? 22 : 18;
+    const cellSize = computeResponsiveCellSize(maxW, baseSize, 17, false, gridEl.parentElement);
     gridEl.style.setProperty('--cell-size', cellSize + 'px');
     gridEl.style.setProperty('--cell-font', Math.max(10, Math.round(cellSize * 0.45)) + 'px');
     gridEl.style.gridTemplateColumns = `repeat(${maxW}, ${cellSize}px)`;
@@ -699,6 +723,7 @@
   /* ===================== MODE SWITCHING ===================== */
   function switchMode(mode) {
     stopPlayback();
+    closeMobileSidebar();
     if (PL.dsaStop) PL.dsaStop();
     state.mode = mode;
     document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -706,11 +731,23 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+    const toggleBtn = $('sidebarToggle');
+    if (toggleBtn) {
+      const hasCatalog = mode === 'visualize' || mode === 'dsa';
+      toggleBtn.classList.toggle('hidden-for-mode', !hasCatalog);
+      toggleBtn.setAttribute('aria-label', mode === 'dsa' ? 'Toggle DSA approaches list' : 'Toggle pattern list');
+      toggleBtn.setAttribute('title', mode === 'dsa' ? 'Toggle DSA approaches' : 'Toggle pattern list');
+    }
     const wrap = document.querySelector('.workspace-wrap');
     if (wrap) wrap.classList.toggle('hide-pattern-sidebar', mode !== 'visualize');
     document.querySelectorAll('.mode-view').forEach(v => v.classList.remove('active'));
-    if (mode === 'visualize') $('viewVisualize').classList.add('active');
-    else if (mode === 'dsa') $('viewDsa').classList.add('active');
+    if (mode === 'visualize') {
+      $('viewVisualize').classList.add('active');
+      if (state.trace) {
+        buildGridDOM();
+        applyStep(state.stepIdx, false);
+      }
+    } else if (mode === 'dsa') $('viewDsa').classList.add('active');
     else if (mode === 'cheat') $('viewCheat').classList.add('active');
     else if (mode === 'formula') {
       $('viewFormula').classList.add('active');
@@ -736,12 +773,34 @@
       btn.addEventListener('click', () => switchMode(btn.dataset.mode));
     });
 
-    // Mobile sidebar toggle
+    // Mobile sidebar & DSA drawer toggle
     $('sidebarToggle').addEventListener('click', () => {
-      $('sidebar').classList.toggle('open');
-      $('sidebarBackdrop').classList.toggle('open');
+      if (state.mode === 'dsa') {
+        const dsaSide = $('dsaSideCard');
+        const open = dsaSide && dsaSide.classList.toggle('open');
+        $('sidebarBackdrop').classList.toggle('open', !!open);
+      } else {
+        const open = $('sidebar').classList.toggle('open');
+        $('sidebarBackdrop').classList.toggle('open', open);
+      }
     });
+    const closeBtn = $('sidebarCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
     $('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+    // Refit pattern/lab grids cleanly on viewport resize or orientation change
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state.mode === 'visualize' && state.trace) {
+          buildGridDOM();
+          applyStep(state.stepIdx, false);
+        } else if (state.mode === 'formula') {
+          renderFormulaLab();
+        }
+      }, 120);
+    });
 
     // Search & Filters
     $('searchInput').addEventListener('input', e => {
@@ -970,6 +1029,7 @@
   PL.selectPattern = selectPattern;
   PL.switchMode = switchMode;
   PL.showToast = showToast;
+  PL.closeMobileDrawers = closeMobileSidebar;
 
   init();
 })(window);
